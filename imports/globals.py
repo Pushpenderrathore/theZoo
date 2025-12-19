@@ -23,6 +23,11 @@ class init:
 
     def init(self):
         # Global Variables
+        """
+        Prepare local metadata and help/license/path strings for the application.
+        
+        Creates local variables such as version, appname, codename, authors, maintainers, github_add, licensev, fulllicense, usage, conf_folder, eula_file, maldb_ver_file, and giturl populated with static values and constructed messages. These variables exist only within the function scope and are not stored as attributes on the instance.
+        """
         version = "0.7.1 Moat"
         appname = "theZoo"
         codename = "Moat"

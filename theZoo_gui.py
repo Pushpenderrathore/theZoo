@@ -13,6 +13,12 @@ class TheZooGUI:
     """Minimal graphical interface for browsing malware metadata."""
 
     def __init__(self, root: tk.Tk) -> None:
+        """
+        Initialize the GUI, attach it to the provided Tk root, and prepare database-backed malware listing.
+        
+        Parameters:
+            root (tk.Tk): The main Tkinter root window used as the application window.
+        """
         self.root = root
         self.root.title("theZoo GUI")
         self.root.geometry("900x520")
@@ -24,6 +30,13 @@ class TheZooGUI:
         self._load_data()
 
     def _build_layout(self) -> None:
+        """
+        Constructs and lays out the main GUI components for browsing malware metadata.
+        
+        Creates and arranges a search entry (bound to live filtering), a Treeview configured with columns
+        (ID, TYPE, LANGUAGE, ARCH, PLATFORM, NAME) for displaying rows, a "Show Details" button (initially disabled)
+        bound to the detail-view handler, and a status label showing the loaded entry count.
+        """
         main_frame = ttk.Frame(self.root, padding=16)
         main_frame.pack(fill=tk.BOTH, expand=True)
 
@@ -66,6 +79,11 @@ class TheZooGUI:
         ttk.Label(button_frame, textvariable=self.status_var).pack(side=tk.RIGHT)
 
     def _load_data(self) -> None:
+        """
+        Load partial malware metadata from the database into the UI's data model and refresh the Treeview.
+        
+        On success, updates self.malware_rows with the fetched rows. If a database error occurs, shows an error dialog and clears self.malware_rows. Always refreshes the Treeview with the current self.malware_rows.
+        """
         try:
             self.malware_rows = self.db.get_partial_details()
         except Exception as exc:  # pragma: no cover - defensive UI code
@@ -75,6 +93,13 @@ class TheZooGUI:
             self._refresh_tree(self.malware_rows)
 
     def _refresh_tree(self, rows: List[Tuple]) -> None:
+        """
+        Refresh the Treeview with the provided rows and update UI state.
+        
+        Parameters:
+        	rows (List[Tuple]): List of row tuples to display; each tuple's first element is used as the item's ID and the remaining values populate the row columns.
+        
+        """
         self.tree.delete(*self.tree.get_children())
         for row in rows:
             self.tree.insert("", tk.END, iid=str(row[0]), values=row)
@@ -82,6 +107,11 @@ class TheZooGUI:
         self.details_button.configure(state=tk.DISABLED)
 
     def _filter_rows(self, _event: tk.Event) -> None:
+        """
+        Filter the displayed malware rows using the current search entry.
+        
+        Reads the search text from the widget bound to this view, performs a case-insensitive substring match against every field of each loaded row, and updates the Treeview with rows that match. If the search text is empty, restores the full set of loaded rows.
+        """
         text = self.search_var.get().strip().lower()
         if not text:
             self._refresh_tree(self.malware_rows)
@@ -94,11 +124,21 @@ class TheZooGUI:
         self._refresh_tree(filtered)
 
     def _on_select(self, _event: tk.Event) -> None:
+        """
+        Enable or disable the details button based on whether a Treeview item is selected.
+        
+        Sets the button's state to NORMAL when there is at least one selected item in the tree, otherwise sets it to DISABLED.
+        """
         has_selection = bool(self.tree.selection())
         new_state = tk.NORMAL if has_selection else tk.DISABLED
         self.details_button.configure(state=new_state)
 
     def _show_selected_details(self) -> None:
+        """
+        Display detailed metadata for the currently selected malware entry in a message box.
+        
+        If no row is selected the method returns immediately. It retrieves full metadata for the selected ID from the database and shows fields (Name, Type, Version, Author, Language, Date, Architecture, Platform, Tags), substituting "N/A" for missing values. Database errors are reported to the user via an error dialog; if no metadata is found an informational dialog is shown.
+        """
         selection = self.tree.selection()
         if not selection:
             return
@@ -141,11 +181,21 @@ class TheZooGUI:
         messagebox.showinfo("Malware Info", "\n".join(info_lines))
 
     def on_close(self) -> None:
+        """
+        Close the GUI window and release database resources.
+        
+        Closes the database connection associated with this GUI instance and destroys the Tk root window to terminate the interface.
+        """
         self.db.close_connection()
         self.root.destroy()
 
 
 def run() -> None:
+    """
+    Create and run the Tkinter application window for browsing theZoo metadata.
+    
+    Initializes the Tk root window, constructs a TheZooGUI instance, registers the GUI's cleanup handler for window close, and starts the Tk event loop.
+    """
     root = tk.Tk()
     app = TheZooGUI(root)
     root.protocol("WM_DELETE_WINDOW", app.on_close)
